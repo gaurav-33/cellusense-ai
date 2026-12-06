@@ -1,0 +1,16 @@
+# Render blueprint: one web service (API + built UI) backed by managed Postgres.
+# PostGIS availability on the managed database was not verified; if the extension is missing the app logs a
+# warning, skips the spatial columns and keeps working. For full PostGIS use docker-compose.yml.
+services:
+  - type: web
+    name: cellusense
+    runtime: docker
+    dockerfilePath: ./Dockerfile.render
+    envVars:
+      - key: CELLUSENSE_SECRET_KEY
+        generateValue: true
+      - key: CELLUSENSE_DATABASE_URL
+        fromDatabase: { name: cellusense-db, property: connectionString }
+databases:
+  - name: cellusense-db
+    plan: free

@@ -1,0 +1,34 @@
+# docker compose up --build   ->  UI on http://localhost:8080, API docs on http://localhost:8000/docs
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: cellusense
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cellusense-dev-password}
+      POSTGRES_DB: cellusense
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cellusense -d cellusense"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build: ./backend
+    environment:
+      CELLUSENSE_DATABASE_URL: postgresql://cellusense:${POSTGRES_PASSWORD:-cellusense-dev-password}@db:5432/cellusense
+      CELLUSENSE_SECRET_KEY: ${CELLUSENSE_SECRET_KEY:?set CELLUSENSE_SECRET_KEY in .env (see .env.example)}
+      CELLUSENSE_CORS_ORIGINS: http://localhost:8080,http://localhost:5173
+    depends_on:
+      db: { condition: service_healthy }
+    volumes: [models:/data/models]
+    ports: ["8000:8000"]
+
+  frontend:
+    build: ./frontend
+    depends_on: [backend]
+    ports: ["8080:80"]
+
+volumes:
+  pgdata:
+  models:

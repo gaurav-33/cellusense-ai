@@ -1,0 +1,10 @@
+{
+  "name": "CelluSense AI",
+  "short_name": "CelluSense",
+  "description": "Predict 4G/5G signal strength, map coverage and plan networks.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b0a1f",
+  "theme_color": "#7c3aed",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

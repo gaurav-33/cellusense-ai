@@ -1,0 +1,26 @@
+# Lower bounds = versions this project was developed and tested with (Python 3.13).
+# Python 3.11-3.13 recommended. Very new interpreters (3.14+) may lack wheels for shap/numba or xgboost;
+# the app still runs without SHAP (it reports "SHAP unavailable" and uses permutation importance).
+numpy>=2.0
+pandas>=2.2
+scipy>=1.13
+scikit-learn>=1.5
+xgboost>=2.1
+shap>=0.46
+joblib>=1.4
+fastapi>=0.115
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9
+pydantic>=2.8
+email-validator>=2.1
+sqlalchemy>=2.0
+psycopg[binary]>=3.2
+PyJWT>=2.8
+geopandas>=1.0
+shapely>=2.0
+pyproj>=3.6
+folium>=0.17
+matplotlib>=3.9
+reportlab>=4.2
+httpx>=0.27
+pytest>=8.0
