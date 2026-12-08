@@ -59,7 +59,17 @@ jobs:
             fi
             .venv/bin/pip install --upgrade pip
             .venv/bin/pip install -r requirements.txt
+            mkdir -p data
+            sudo chown -R www-data:www-data data
             sudo systemctl restart cellusense-backend
-            sleep 2
-            curl -sf http://127.0.0.1:8000/api/health
+            for i in $(seq 1 15); do
+              if curl -sf http://127.0.0.1:8000/api/health; then
+                echo ""
+                exit 0
+              fi
+              sleep 1
+            done
+            echo "Health check failed; recent service logs:"
+            sudo journalctl -u cellusense-backend -n 40 --no-pager
+            exit 1
           EOF
