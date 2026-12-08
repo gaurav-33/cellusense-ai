@@ -17,7 +17,7 @@
    ```text
    YOUR_VPS_USER ALL=(ALL) NOPASSWD: /bin/systemctl restart cellusense-backend
    ```
-5. Put Nginx/Caddy in front of `127.0.0.1:8001` with HTTPS so Vercel can reach it securely.
+5. Put Nginx/Caddy in front of `127.0.0.1:5000` with HTTPS so Vercel can reach it securely.
 
 ## 2. GitHub Actions CI/CD Secrets (Backend Only)
 Add these repository secrets in **GitHub → Settings → Secrets and variables → Actions**:

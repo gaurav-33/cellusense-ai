@@ -63,7 +63,7 @@ jobs:
             sudo chown -R www-data:www-data data
             sudo systemctl restart cellusense-backend
             for i in $(seq 1 45); do
-              if curl -sf http://127.0.0.1:8001/api/health; then
+              if curl -sf http://127.0.0.1:5000/api/health; then
                 echo ""
                 exit 0
               fi
