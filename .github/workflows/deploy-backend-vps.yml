@@ -59,10 +59,10 @@ jobs:
             fi
             .venv/bin/pip install --upgrade pip
             .venv/bin/pip install -r requirements.txt
-            mkdir -p data
+            mkdir -p data data/mplconfig data/cache
             sudo chown -R www-data:www-data data
             sudo systemctl restart cellusense-backend
-            for i in $(seq 1 15); do
+            for i in $(seq 1 45); do
               if curl -sf http://127.0.0.1:8001/api/health; then
                 echo ""
                 exit 0
