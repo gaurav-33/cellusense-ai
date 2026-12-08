@@ -26,16 +26,6 @@ class Base(DeclarativeBase):
     pass
 
 
-class User(Base):
-    __tablename__ = "users"
-    id: Mapped[int] = mapped_column(BigInt, primary_key=True, autoincrement=True)
-    email: Mapped[str] = mapped_column(String(254), unique=True, nullable=False)
-    password_hash: Mapped[str] = mapped_column(Text, nullable=False)
-    role: Mapped[str] = mapped_column(String(16), nullable=False, default="analyst")
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
-    __table_args__ = (CheckConstraint("role in ('admin','analyst','viewer')", name="ck_users_role"),)
-
-
 class Dataset(Base):
     __tablename__ = "datasets"
     id: Mapped[int] = mapped_column(BigInt, primary_key=True, autoincrement=True)
@@ -45,7 +35,6 @@ class Dataset(Base):
     description: Mapped[Optional[str]] = mapped_column(Text)
     row_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     validation_report: Mapped[Optional[dict]] = mapped_column(JsonType)
-    uploaded_by: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
     stations = relationship("BaseStation", cascade="all, delete-orphan", passive_deletes=True)
     __table_args__ = (CheckConstraint("provenance in ('measured','simulated','imported_third_party')",
@@ -136,7 +125,6 @@ class ModelVersion(Base):
 class PredictionHistory(Base):
     __tablename__ = "prediction_history"
     id: Mapped[int] = mapped_column(BigInt, primary_key=True, autoincrement=True)
-    user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     model_version_id: Mapped[Optional[int]] = mapped_column(ForeignKey("model_versions.id", ondelete="SET NULL"))
     request: Mapped[dict] = mapped_column(JsonType, nullable=False)
     user_latitude: Mapped[float] = mapped_column(Float, nullable=False)
@@ -149,13 +137,12 @@ class PredictionHistory(Base):
     primary_method: Mapped[str] = mapped_column(String(16), nullable=False)
     result: Mapped[dict] = mapped_column(JsonType, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
-    __table_args__ = (Index("idx_prediction_history_user", "user_id", "created_at"),)
+    __table_args__ = (Index("idx_prediction_history_created", "created_at"),)
 
 
 class CoverageAnalysis(Base):
     __tablename__ = "coverage_analysis"
     id: Mapped[int] = mapped_column(BigInt, primary_key=True, autoincrement=True)
-    user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     model_version_id: Mapped[Optional[int]] = mapped_column(ForeignKey("model_versions.id", ondelete="SET NULL"))
     dataset_id: Mapped[Optional[int]] = mapped_column(ForeignKey("datasets.id", ondelete="SET NULL"))
     kind: Mapped[str] = mapped_column(String(16), nullable=False, default="coverage")

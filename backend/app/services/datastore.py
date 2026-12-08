@@ -55,10 +55,9 @@ def stations_from_measurements(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def save_dataset(db: Session, *, name: str, provenance: str, source: str, description: Optional[str],
-                 measurements: pd.DataFrame, stations: Optional[pd.DataFrame], report: Optional[dict],
-                 user_id: Optional[int]) -> Dataset:
+                 measurements: pd.DataFrame, stations: Optional[pd.DataFrame], report: Optional[dict]) -> Dataset:
     ds = Dataset(name=name, provenance=provenance, source=source, description=description,
-                 row_count=len(measurements), validation_report=report, uploaded_by=user_id)
+                 row_count=len(measurements), validation_report=report)
     db.add(ds)
     try:
         db.flush()

@@ -4,14 +4,6 @@
 -- and for provisioning the database manually.
 CREATE EXTENSION IF NOT EXISTS postgis;
 
-CREATE TABLE users (
-    id            BIGSERIAL PRIMARY KEY,
-    email         VARCHAR(254) NOT NULL UNIQUE,
-    password_hash TEXT NOT NULL,
-    role          VARCHAR(16) NOT NULL DEFAULT 'analyst' CHECK (role IN ('admin', 'analyst', 'viewer')),
-    created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
 CREATE TABLE datasets (
     id                BIGSERIAL PRIMARY KEY,
     name              VARCHAR(200) NOT NULL UNIQUE,
@@ -20,7 +12,6 @@ CREATE TABLE datasets (
     description       TEXT,
     row_count         INTEGER NOT NULL DEFAULT 0,
     validation_report JSONB,
-    uploaded_by       BIGINT REFERENCES users(id) ON DELETE SET NULL,
     created_at        TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -104,7 +95,6 @@ CREATE TABLE model_versions (
 
 CREATE TABLE prediction_history (
     id                 BIGSERIAL PRIMARY KEY,
-    user_id            BIGINT REFERENCES users(id) ON DELETE SET NULL,
     model_version_id   BIGINT REFERENCES model_versions(id) ON DELETE SET NULL,
     request            JSONB NOT NULL,
     user_latitude      DOUBLE PRECISION NOT NULL,
@@ -118,11 +108,10 @@ CREATE TABLE prediction_history (
     result             JSONB NOT NULL,
     created_at         TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-CREATE INDEX idx_prediction_history_user ON prediction_history (user_id, created_at);
+CREATE INDEX idx_prediction_history_created ON prediction_history (created_at);
 
 CREATE TABLE coverage_analysis (
     id                 BIGSERIAL PRIMARY KEY,
-    user_id            BIGINT REFERENCES users(id) ON DELETE SET NULL,
     model_version_id   BIGINT REFERENCES model_versions(id) ON DELETE SET NULL,
     dataset_id         BIGINT REFERENCES datasets(id) ON DELETE SET NULL,
     kind               VARCHAR(16) NOT NULL DEFAULT 'coverage',   -- coverage | analysis | recommendation

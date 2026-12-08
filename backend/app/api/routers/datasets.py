@@ -6,14 +6,14 @@ from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import current_user, get_db
+from app.api.deps import get_db
 from app.api.errors import ApiError
 from app.api.schemas import SyntheticRequest
 from app.datasets.eda import dataset_statistics
 from app.datasets.importer import MAX_UPLOAD_BYTES, import_measurement_csv
 from app.datasets.schema import PROVENANCE_VALUES
 from app.datasets.synthetic import SyntheticConfig, generate_synthetic_dataset
-from app.db.models import BaseStation, Dataset, Measurement, User
+from app.db.models import BaseStation, Dataset, Measurement
 from app.services import datastore
 from app.services.util import clean_json
 
@@ -35,7 +35,6 @@ async def upload_dataset(
     description: Optional[str] = Form(None),
     validate_only: bool = Form(False),
     db: Session = Depends(get_db),
-    user: User = Depends(current_user),
 ):
     if provenance not in PROVENANCE_VALUES:
         raise ApiError(422, "invalid_provenance", f"provenance must be one of {PROVENANCE_VALUES}")
@@ -52,12 +51,12 @@ async def upload_dataset(
                            "statistics": dataset_statistics(result.data)})
     ds = datastore.save_dataset(db, name=name.strip(), provenance=provenance, source=source.strip(),
                                 description=description, measurements=result.data, stations=None,
-                                report=clean_json(report), user_id=user.id)
+                                report=clean_json(report))
     return clean_json({"dataset": datastore.dataset_dict(ds, datastore.count_stations(db, ds.id)), "report": report})
 
 
 @router.post("/synthetic", status_code=201)
-def create_synthetic(body: SyntheticRequest, db: Session = Depends(get_db), user: User = Depends(current_user)):
+def create_synthetic(body: SyntheticRequest, db: Session = Depends(get_db)):
     cfg = SyntheticConfig(n_sites=body.n_sites, n_points=body.n_points, center_lat=body.center_latitude,
                           center_lon=body.center_longitude, region_radius_km=body.region_radius_km,
                           bands=tuple(body.bands), seed=body.seed, missing_rate=body.missing_rate)
@@ -66,7 +65,7 @@ def create_synthetic(body: SyntheticRequest, db: Session = Depends(get_db), user
         db, name=body.name.strip(), provenance="simulated", source=meas["source"].iloc[0],
         description="Synthetic propagation-based dataset: SIMULATED, not real network measurements.",
         measurements=meas, stations=stations.rename(columns={"station_id": "station_id", "environment_type": "environment_type"}),
-        report=None, user_id=user.id)
+        report=None)
     return {"dataset": datastore.dataset_dict(ds, datastore.count_stations(db, ds.id))}
 
 
@@ -119,7 +118,7 @@ def dataset_measurements(dataset_id: int, limit: int = Query(1500, ge=1, le=5000
 
 
 @router.delete("/{dataset_id}", status_code=204)
-def delete_dataset(dataset_id: int, request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+def delete_dataset(dataset_id: int, request: Request, db: Session = Depends(get_db)):
     ds = datastore.get_dataset_or_404(db, dataset_id)
     db.query(Measurement).filter(Measurement.dataset_id == dataset_id).delete()
     db.query(BaseStation).filter(BaseStation.dataset_id == dataset_id).delete()

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 Tech = Literal["LTE", "NR"]
 Env = Literal["rural", "suburban", "urban", "dense_urban"]
@@ -18,21 +18,12 @@ class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-class RegisterRequest(Strict):
-    email: EmailStr
-    password: str = Field(min_length=8, max_length=128)
-
-
-class LoginRequest(Strict):
-    email: EmailStr
-    password: str
-
-
 class SignalRequest(Strict):
-    user_latitude: float = Lat
-    user_longitude: float = Lon
-    bs_latitude: float = Lat
-    bs_longitude: float = Lon
+    user_latitude: Optional[float] = Field(None, ge=-90, le=90, description="WGS84 latitude, degrees (auto-resolved if omitted)")
+    user_longitude: Optional[float] = Field(None, ge=-180, le=180, description="WGS84 longitude, degrees (auto-resolved if omitted)")
+    user_altitude_m: Optional[float] = Field(None, ge=-500, le=9000)
+    bs_latitude: Optional[float] = Field(None, ge=-90, le=90, description="Base station latitude (auto-resolved if omitted)")
+    bs_longitude: Optional[float] = Field(None, ge=-180, le=180, description="Base station longitude (auto-resolved if omitted)")
     band: Optional[str] = Field(None, description="Band id such as B3, B5, B40, n28, n78 (overrides technology/frequency)")
     technology: Tech = "LTE"
     frequency_mhz: Optional[float] = Field(None, ge=150, le=7125)
@@ -56,8 +47,9 @@ class SignalRequest(Strict):
 
     @model_validator(mode="after")
     def _need_frequency(self):
-        if not self.band and self.frequency_mhz is None:
-            raise ValueError("provide either 'band' or 'frequency_mhz'")
+        if self.bs_latitude is not None and self.bs_longitude is not None:
+            if not self.band and self.frequency_mhz is None:
+                raise ValueError("provide either 'band' or 'frequency_mhz'")
         return self
 
 
@@ -163,3 +155,24 @@ class TrainRequest(Strict):
     n_iter: int = Field(6, ge=1, le=30)
     n_splits: int = Field(5, ge=3, le=10)
     include_coordinates: bool = True
+
+
+class LocationResolveRequest(Strict):
+    latitude: Optional[float] = Field(None, ge=-90, le=90, description="WGS84 latitude, degrees (auto-detected if omitted)")
+    longitude: Optional[float] = Field(None, ge=-180, le=180, description="WGS84 longitude, degrees (auto-detected if omitted)")
+    altitude_m: Optional[float] = Field(None, ge=-500, le=9000, description="Altitude in meters (auto-resolved if omitted)")
+    dataset_id: Optional[int] = Field(None, ge=1, description="Optional dataset ID to search for base stations")
+    technology: Optional[Tech] = None
+    band: Optional[str] = None
+    indoor: bool = False
+
+
+class AutoSignalRequest(Strict):
+    user_latitude: Optional[float] = Field(None, ge=-90, le=90, description="WGS84 latitude (auto-detected if omitted)")
+    user_longitude: Optional[float] = Field(None, ge=-180, le=180, description="WGS84 longitude (auto-detected if omitted)")
+    user_altitude_m: Optional[float] = Field(None, ge=-500, le=9000, description="User altitude in meters (auto-resolved if omitted)")
+    dataset_id: Optional[int] = Field(None, ge=1, description="Optional dataset ID to pick nearest base station from")
+    technology: Optional[Tech] = None
+    band: Optional[str] = None
+    indoor: bool = False
+    method: Literal["auto", "physics", "ml"] = "auto"

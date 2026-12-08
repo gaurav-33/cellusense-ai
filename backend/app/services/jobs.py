@@ -41,7 +41,7 @@ class JobStore:
             return dict(j) if j else None
 
 
-def _run_training(app, job_id: str, req, user_id: int | None):
+def _run_training(app, job_id: str, req):
     settings, jobs = app.state.settings, app.state.jobs
     db = app.state.session_factory()
     try:
@@ -73,7 +73,7 @@ def _run_training(app, job_id: str, req, user_id: int | None):
         db.close()
 
 
-def start_training(app, req, user_id: int | None) -> str:
+def start_training(app, req) -> str:
     job_id = app.state.jobs.create("training")
-    threading.Thread(target=_run_training, args=(app, job_id, req, user_id), daemon=True, name=f"train-{job_id}").start()
+    threading.Thread(target=_run_training, args=(app, job_id, req), daemon=True, name=f"train-{job_id}").start()
     return job_id

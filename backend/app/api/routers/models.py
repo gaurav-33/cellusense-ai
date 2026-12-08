@@ -6,11 +6,11 @@ from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from app.api.deps import current_user, get_db, get_settings
+from app.api.deps import get_db, get_settings
 from app.api.errors import ApiError
 from app.api.schemas import TrainRequest
 from app.config import Settings
-from app.db.models import ModelVersion, User
+from app.db.models import ModelVersion
 from app.ml import registry
 from app.ml.training import ALGORITHMS
 from app.services import datastore, jobs
@@ -64,12 +64,12 @@ def versions(db: Session = Depends(get_db)):
 
 
 @router.post("/train", status_code=202)
-def train(body: TrainRequest, request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+def train(body: TrainRequest, request: Request, db: Session = Depends(get_db)):
     bad = [a for a in body.algorithms if a not in ALGORITHMS]
     if bad:
         raise ApiError(422, "invalid_algorithm", f"unknown algorithm(s) {bad}; choose from {list(ALGORITHMS)}")
     datastore.get_dataset_or_404(db, body.dataset_id)
-    job_id = jobs.start_training(request.app, body, user.id)
+    job_id = jobs.start_training(request.app, body)
     return {"job_id": job_id, "status": "running", "poll": f"/api/models/jobs/{job_id}"}
 
 
@@ -82,8 +82,7 @@ def job_status(job_id: str, request: Request):
 
 
 @router.post("/{version}/activate")
-def activate(version: str, db: Session = Depends(get_db), settings: Settings = Depends(get_settings),
-             user: User = Depends(current_user)):
+def activate(version: str, db: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
     registry.set_active(settings.model_dir, version)
     db.execute(update(ModelVersion).values(is_active=False))
     row = db.scalars(select(ModelVersion).where(ModelVersion.version == version)).first()

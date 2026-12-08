@@ -123,7 +123,16 @@ def predict_signal(req, settings, model_row) -> dict:
             "quality_interpretation": QUALITY_HINTS[quality], "quality_note": QUALITY_NOTE,
             "path_loss_db": link.path_loss_db, "propagation_model": link.propagation_model,
             "selection_reason": link.selection_reason, "distance_m": link.distance_2d_m,
-            "distance_geodesic_wgs84_m": to_towers, "radio": radio, "physics": physics, "ml": ml,
+            "distance_geodesic_wgs84_m": to_towers,
+            "location_context": {
+                "user_latitude": req.user_latitude,
+                "user_longitude": req.user_longitude,
+                "user_altitude_m": getattr(req, "user_altitude_m", None),
+                "bs_latitude": req.bs_latitude,
+                "bs_longitude": req.bs_longitude,
+                "base_station_elevation_m": req.base_station_elevation_m,
+            },
+            "radio": radio, "physics": physics, "ml": ml,
             "ml_unavailable_reason": ml_reason if ml is None else None, "uncertainty": uncertainty,
             "contributing_factors": {"method": factor_method, "items": factors},
             "link_budget_components": link.components, "warnings": warnings, "data_note": prov_note}

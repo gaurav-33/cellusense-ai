@@ -32,12 +32,12 @@ def seed(args) -> int:
         stations, meas = generate_synthetic_dataset(cfg)
         ds = datastore.save_dataset(db, name=args.name, provenance="simulated", source=meas["source"].iloc[0],
                                     description="Synthetic propagation-based dataset: SIMULATED, not real network measurements.",
-                                    measurements=meas, stations=stations, report=None, user_id=None)
+                                    measurements=meas, stations=stations, report=None)
         print(f"saved dataset #{ds.id}; training models (this can take a few minutes)...")
         job_id = app.state.jobs.create("training")
         req = SimpleNamespace(dataset_id=ds.id, algorithms=["linear_regression", "random_forest", "gradient_boosting", "xgboost"],
                               seed=args.seed, n_iter=args.n_iter, n_splits=5, include_coordinates=True)
-        jobs._run_training(app, job_id, req, None)
+        jobs._run_training(app, job_id, req)
         job = app.state.jobs.get(job_id)
         if job["status"] != "completed":
             print("training failed:", job["error"], file=sys.stderr)

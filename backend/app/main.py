@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
 from app.api.errors import register_error_handlers
-from app.api.routers import auth, dashboard, datasets, models, network, predict, reports
+from app.api.routers import dashboard, datasets, demo, location, models, network, predict, reports
 from app.config import Settings
 from app.db.session import init_db, make_engine, make_session_factory
 from app.ml import registry
@@ -44,7 +44,8 @@ class _SPAStaticFiles(StaticFiles):
                 raise
             resp = None
         if resp is None or resp.status_code == 404:
-            if path.startswith("api/") or "." in Path(path).name:  # real API/asset misses stay 404
+            clean = path.replace("\\", "/").lstrip("/")
+            if clean.startswith("api/") or "." in Path(clean).name:  # real API/asset misses stay 404
                 raise HTTPException(status_code=404)
             return await super().get_response("index.html", scope)
         return resp
@@ -68,8 +69,8 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
     app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["*"], allow_headers=["*"],
                        allow_credentials=False)
     register_error_handlers(app)
-    for r in (auth.router, datasets.router, models.router, predict.router, network.router, reports.router,
-              dashboard.router):
+    for r in (datasets.router, models.router, predict.router, network.router, reports.router,
+              dashboard.router, location.router, demo.router):
         app.include_router(r)
 
     @app.get("/api/health", tags=["system"])
